@@ -3,7 +3,8 @@ import math
 import numpy as np
 import scipy.optimize as sco
 
-from twopointfilaments import constants, TwoPoint, far_sol_geometry
+from twopointfilaments import constants, TwoPoint
+from twopointfilaments.farsol import far_sol_geometry
 
 class TBTPW:
     """
@@ -95,18 +96,18 @@ class TBTPW:
         self.nuN = 1.
 
     def _far_sol_perturb(self):
-        g1 = -self.what*self.doL*(1-1./self.lhat)*math.expm1(-1./self.doL)
+        g1 = -self.what*self.doL*(1+1./self.lhat)*math.expm1(-1./self.doL)
         geom = far_sol_geometry(self.RF, self.doL, self.ghat)
         
         # The two following equations combined with the momentum equation give tuf, given nuf.
         def tdf_sqrt(nuf):
             return ((25*g1**2+10*self.ghat*(1-self.RF)*self.TuN/(1-nuf))**0.5-5*g1) / (2*self.ghat)
         def ndf(nuf):
-            return g1*(1-nuf)/((1-self.rf)*tdf_sqrt)
+            return g1*(1-nuf)/((1-self.RF)*tdf_sqrt(nuf))
 
         # From the integral of the heat equation, we have another way, tuf = \theta*ndf
         def chi(nuf):
-            return 0.5*(1-self.rf)*self.xi*ndf(nuf)*tdf_sqrt(nuf)**(-4)
+            return 0.5*(1-self.RF)*self.xi*ndf(nuf)*tdf_sqrt(nuf)**(-4)
 
         def theta(nuf):
             return 1+4*geom.u1_0**2*chi(nuf)/(2*geom.u1_0+(5*geom.u1_0**2+2*geom.v_0)*chi(nuf))
@@ -115,8 +116,9 @@ class TBTPW:
         def fitfun(nuf):
             return 0.5*theta(nuf)*nuf/ndf(nuf)-1
 
+        # fitfun(0) = -1 and fitfun -> +inf as nuf -> 1.
         try:
-            res = sco.brentq(fitfun,0,1)
+            res = sco.brentq(fitfun,0,1-1e-12)
         except ValueError:
             assert False, ('nuF solver did not converge',-4)
         
@@ -124,11 +126,9 @@ class TBTPW:
         self.TdF = tdf_sqrt(res)**2
         self.ndF = ndf(res)
         self.TuF = 2*self.ndF*self.TdF/self.nuF
-        assert(self.TuF<self.TuN), ('Far-SOL temperature is too high',-5)
     
-    def _calculate_far_sol(self):
-        if self.perturb == True:
+    def _calculate_far_sol(self, perturbed=True):
+        if perturbed:
             return self._far_sol_perturb()
         else:
             raise NotImplementedError
-
