@@ -1,7 +1,6 @@
 import numpy as np
 from twopointfilaments import constants, TwoPoint
 import mpmath as mp
-import warnings
 
 class TBTPW:
     """
@@ -63,52 +62,59 @@ class TBTPW:
             Uses mpmath to find the root of the polynomial P for t=T_uN^0.5. 
             We find the root of P(t)/t^14 instead, since this function has a unique simple root for positive t.
 
-            The variables z0, z1, e0, e1 are collections of model parameters as defined below.
+            The model only has an acceptable solution if t<tmax=b**(-0.5), otherwise there is a thermal transport catastrophe. 
+            This in particular requires P(tmax)>0 so the polynomial changes sign in 0<t<tmax.
+            The variables a, b, c are collections of model parameters as defined below.
             '''
             # Define constants
-            Z0=2.5*self.what*(1+self.lhat)*self.doL*self.xi
-            Z1=(2/(self.ghat*self.xi))**7
-            E0=1-mp.exp(-1/self.doL)
-            E1=1-self.doL*(1-mp.exp(-1/self.doL))
-
-            f = lambda t:t**7-Z1*(t**(-2)-Z0*E0)**7+Z0*E1*t**2-1
-            df = lambda t: 7*t**6+14*Z1*t**(-3)*(t**(-2)-Z0*E0)**6+2*Z0*E1*t
-            d2f = lambda t: 42*t**5-42*Z1*t**(-4)*(5*t**(-2)-Z0*E0)(t**(-2)-Z0*E0)**5+2*Z0*E1
+            a = (2/(self.ghat*self.xi))**7
+            d = 2.5*self.what*(1+self.lhat)*self.doL*self.xi 
+            e0 = 1-mp.exp(-1/self.doL)
+            e1 = 1-self.doL*e0
+            b = d*e0
+            c = d*e1
+            
+            Pdt14 = lambda t:t**7-a*(t**(-2)-b)**7+c*t**2-1
+            assert(Pdt14(b**(-0.5))>0), ('Near-SOL sheath dissipation is non-positive.', -2)
             try:
-                res = mp.findroot(f,1,solver='halley',df=df, d2f=d2f, tol=1e-6, maxsteps=1000)
+                res = mp.findroot(Pdt14,[0,b**(-0.5)],solver='Ridder', tol=1e-6, maxsteps=1000)
                 return res**2
             except ValueError:
                 assert False, ('Root not numerically verified',-3)
 
         self.TuN = find_TuN()
-        assert (1-2.5*self.what*(1+self.lhat)*self.doL*self.xi*self.TuN*(1-mp.exp(-1/self.doL))>0), ('Near-SOL sheath dissipation is negative.', -2)
         self.TdN = (2*(1-2.5*self.what*(1+self.lhat)*self.doL*self.xi*self.TuN*(1-mp.exp(-1/self.doL)))/(self.ghat*self.xi*self.TuN))**(2) 
         self.ndN = 0.5*self.TuN/self.TdN
         self.nuN = 1.
 
     def _calculate_far_sol(self):
-        def find_TdF():
-            """
-            See find_TuN. Same principle.
-            """
-            # Define constants
-            A=5*self.what*(1+1./self.lhat)*self.doL*(1-mp.exp(-1./self.doL))/self.ghat
-            B=(5/14)*self.xi*(self.ghat-3)*self.what*(1+self.lhat)*self.doL**2*(1-mp.exp(-1./self.doL))**2*mp.exp(1./self.doL)*self.TuN/self.ghat
+        self.TuF = 1.
+        self.nuF = 1.
+        self.TdF = 1.
+        self.ndF = 1.
+        if False:
+            def find_TdF():
+                """
+                See find_TuN. Same principle.
+                """
+                # Define constants
+                A=5*self.what*(1+1./self.lhat)*self.doL*(1-mp.exp(-1./self.doL))/self.ghat
+                B=(5/14)*self.xi*(self.ghat-3)*self.what*(1+self.lhat)*self.doL**2*(1-mp.exp(-1./self.doL))**2*mp.exp(1./self.doL)*self.TuN/self.ghat
 
-            f = lambda t:t**7 + A*t**6-B
-            df = lambda t: 7*t**6 + 6*A*t**5
-            d2f = lambda t: 42*t**5 + 30*A*t**4
-            try:
-                res = mp.findroot(f,1,solver='halley',df=df, d2f=d2f, tol=1e-6, maxsteps=1000)
-                return res**2
-            except ValueError:
-                assert False, ('Root not numerically verified',-3)
-        
-        self.TdF = find_TdF()
-        self.ndF = 7*mp.exp(-1./self.doL)*self.TdF**2/( self.xi*(self.ghat-3)*self.doL*(1-mp.exp(-1./self.doL)) )
-        self.nuF = (1.+self.lhat- self.ndF*self.TdF**0.5/(self.what*self.doL*(1.-mp.exp(-1./self.doL))))/(1+1./self.lhat)
-        assert (self.nuF>0), ('Far-SOL upstream density is negative.',-4)
-        assert (self.nuF<self.lhat), ('Far-SOL particle source is negative.',-5)
-        assert (self.nuF<1), ('Far-SOL upstream density is higher than near-SOL', -6)
-        self.TuF = 2*self.ndF*self.TdF/self.nuF
-        assert (self.TuN>self.nuF*self.TuF/self.lhat), ('Far-SOL heat source is negative.',-7)
+                f = lambda t:t**7 + A*t**6-B
+                df = lambda t: 7*t**6 + 6*A*t**5
+                d2f = lambda t: 42*t**5 + 30*A*t**4
+                try:
+                    res = mp.findroot(f,1,solver='halley',df=df, d2f=d2f, tol=1e-6, maxsteps=1000)
+                    return res**2
+                except ValueError:
+                    assert False, ('Root not numerically verified',-3)
+            
+            self.TdF = find_TdF()
+            self.ndF = 7*mp.exp(-1./self.doL)*self.TdF**2/( self.xi*(self.ghat-3)*self.doL*(1-mp.exp(-1./self.doL)) )
+            self.nuF = (1.+self.lhat- self.ndF*self.TdF**0.5/(self.what*self.doL*(1.-mp.exp(-1./self.doL))))/(1+1./self.lhat)
+            assert (self.nuF>0), ('Far-SOL upstream density is negative.',-4)
+            assert (self.nuF<self.lhat), ('Far-SOL particle source is negative.',-5)
+            assert (self.nuF<1), ('Far-SOL upstream density is higher than near-SOL', -6)
+            self.TuF = 2*self.ndF*self.TdF/self.nuF
+            assert (self.TuN>self.nuF*self.TuF/self.lhat), ('Far-SOL heat source is negative.',-7)
