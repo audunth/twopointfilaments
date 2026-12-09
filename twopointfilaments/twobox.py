@@ -1,6 +1,9 @@
+import math
+
 import numpy as np
 import scipy.optimize as sco
-from twopointfilaments import constants, TwoPoint
+
+from twopointfilaments import constants, TwoPoint, far_sol_geometry
 
 class TBTPW:
     """
@@ -12,16 +15,21 @@ class TBTPW:
     Input parameters:
         coll: Reference collisionality
         what: Perpendicular to parallel transport time
+        RF: Far-SOL target recycling factor
         gamma: Sheath heat coeffificient
         tau: Ion to electron temperature ratio. 
         ion_species: Default to deuterium.
         doL: normalized parallel ballooning length.
         lhat: far-SOL width divided by near-SOL width.
     """
-    def __init__(self,coll,what,gamma=7,tau=1,ion_species='deuterium',doL=0.33,lhat=5):
+    def __init__(self, coll, what, 
+                 RF=0.1, doL=0.2, lhat=5,
+                 gamma=7,tau=1,ion_species='deuterium',
+                 perturbed = True):
         self.coll = coll
         self.xi = constants.xi_factor(tau,ion_species)*coll
         self.what = what
+        self.RF = RF
         self.ghat = gamma/(1+tau)
         self.doL = doL
         self.lhat = lhat
@@ -41,7 +49,7 @@ class TBTPW:
         if what>0:
             try:
                 self._calculate_near_sol()
-                self._calculate_far_sol()
+                self._calculate_far_sol(perturbed)
                 self.status = 0
             except AssertionError as e:
                 self.message = e.args[0][0]
@@ -86,29 +94,41 @@ class TBTPW:
         self.ndN = 0.5*self.TuN/self.TdN
         self.nuN = 1.
 
-    def _calculate_far_sol(self):
-        def find_TdF():
-            """
-            See find_TuN. Same principle.
-            """
-            # Define constants
-            A=5*self.what*(1+1./self.lhat)*self.doL*(1-np.exp(-1./self.doL))/self.ghat
-            B=(5/14)*self.xi*(self.ghat-3)*self.what*(1+self.lhat)*self.doL**2*(1-np.exp(-1./self.doL))**2*np.exp(1./self.doL)*self.TuN/self.ghat
-
-            f = lambda t:t**7 + A*t**6-B
-            df = lambda t: 7*t**6 + 6*A*t**5
-            d2f = lambda t: 42*t**5 + 30*A*t**4
-            try:
-                res = np.findroot(f,1,solver='halley',df=df, d2f=d2f, tol=1e-6, maxsteps=1000)
-                return res**2
-            except ValueError:
-                assert False, ('Root not numerically verified',-3)
+    def _far_sol_perturb(self):
+        g1 = -self.what*self.doL*(1-1./self.lhat)*math.expm1(-1./self.doL)
+        geom = far_sol_geometry(self.RF, self.doL, self.ghat)
         
-        self.TdF = find_TdF()
-        self.ndF = 7*np.exp(-1./self.doL)*self.TdF**2/( self.xi*(self.ghat-3)*self.doL*(1-np.exp(-1./self.doL)) )
-        self.nuF = (1.+self.lhat- self.ndF*self.TdF**0.5/(self.what*self.doL*(1.-np.exp(-1./self.doL))))/(1+1./self.lhat)
-        assert (self.nuF>0), ('Far-SOL upstream density is negative.',-4)
-        assert (self.nuF<self.lhat), ('Far-SOL particle source is negative.',-5)
-        assert (self.nuF<1), ('Far-SOL upstream density is higher than near-SOL', -6)
+        # The two following equations combined with the momentum equation give tuf, given nuf.
+        def tdf_sqrt(nuf):
+            return ((25*g1**2+10*self.ghat*(1-self.RF)*self.TuN/(1-nuf))**0.5-5*g1) / (2*self.ghat)
+        def ndf(nuf):
+            return g1*(1-nuf)/((1-self.rf)*tdf_sqrt)
+
+        # From the integral of the heat equation, we have another way, tuf = \theta*ndf
+        def chi(nuf):
+            return 0.5*(1-self.rf)*self.xi*ndf(nuf)*tdf_sqrt(nuf)**(-4)
+
+        def theta(nuf):
+            return 1+4*geom.u1_0**2*chi(nuf)/(2*geom.u1_0+(5*geom.u1_0**2+2*geom.v_0)*chi(nuf))
+
+        # Putting these together gives
+        def fitfun(nuf):
+            return 0.5*theta(nuf)*nuf/ndf(nuf)-1
+
+        try:
+            res = sco.brentq(fitfun,0,1)
+        except ValueError:
+            assert False, ('nuF solver did not converge',-4)
+        
+        self.nuF = res
+        self.TdF = tdf_sqrt(res)**2
+        self.ndF = ndf(res)
         self.TuF = 2*self.ndF*self.TdF/self.nuF
-        assert (self.TuN>self.nuF*self.TuF/self.lhat), ('Far-SOL heat source is negative.',-7)
+        assert(self.TuF<self.TuN), ('Far-SOL temperature is too high',-5)
+    
+    def _calculate_far_sol(self):
+        if self.perturb == True:
+            return self._far_sol_perturb()
+        else:
+            raise NotImplementedError
+
