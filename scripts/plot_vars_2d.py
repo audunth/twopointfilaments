@@ -10,8 +10,8 @@ import cosmoplots
 from twopointfilaments import TBTPW, xi_factor
 plt.style.use(["cosmoplots.default"])
 
-dataloc = '/home/ath019/Documents/manuscripts/two-point/code/data/'
-saveloc='/home/ath019/Documents/manuscripts/two-point/code/figures/'
+dataloc = '/home/ath019/Projects/twopointfilaments/twopointfilaments/data/'
+saveloc='/home/ath019/Projects/twopointfilaments/twopointfilaments/figures/'
 
 
 def make_figure(data, coll, what, doL, lhat, dname, log=True):
@@ -61,7 +61,7 @@ def plot_good():
     for li in range(len(lhat)):
         for dj in range(len(doL)):
             ind = li + len(lhat)*dj
-            plot = ax[ind].pcolor(X, Y, data[:,:,li,dj], cmap='cividis', vmin=-8,vmax=0)
+            plot = ax[ind].pcolor(X, Y, data[:,:,li,dj], cmap='cividis', vmin=-3,vmax=0)
             fig.colorbar(plot, ax=ax[ind])
             ax[ind].text(1., 2, rf'$\hat{{\lambda}}={lhat[li]},\, \hat{{\delta}}={doL[dj]}$', bbox={'facecolor':'white'})
             if li == 0:
@@ -183,7 +183,7 @@ if __name__=="__main__":
     #test2()
     #test_vs_ofar_nustar()
     #make_fig_ofar()
-    #plot_good()
+    plot_good()
     plot_vars()
     #compare_near_standard(0)
     #compare_near_standard(20)
