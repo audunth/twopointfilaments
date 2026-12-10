@@ -4,7 +4,7 @@ import numpy as np
 import scipy.optimize as sco
 
 from twopointfilaments import constants, TwoPoint
-from twopointfilaments.farsol import far_sol_geometry
+from twopointfilaments.farsol import far_sol_geometry, far_sol_profiles
 
 class TBTPW:
     """
@@ -108,13 +108,13 @@ class TBTPW:
         # From the integral of the heat equation, we have another way, tuf = \theta*ndf
         def chi(nuf):
             return 0.5*(1-self.RF)*self.xi*ndf(nuf)*tdf_sqrt(nuf)**(-4)
-
-        def theta(nuf):
-            return 1+4*geom.u1_0**2*chi(nuf)/(2*geom.u1_0+(5*geom.u1_0**2+2*geom.v_0)*chi(nuf))
+        
+        def theta0(nuf):
+            return 1+4*geom.u1[0]**2*chi(nuf)/(2*geom.u1[0]+(5*geom.u1[0]**2+2*geom.v[0])*chi(nuf))
 
         # Putting these together gives
         def fitfun(nuf):
-            return 0.5*theta(nuf)*nuf/ndf(nuf)-1
+            return 0.5*theta0(nuf)*nuf/ndf(nuf)-1
 
         # fitfun(0) = -1 and fitfun -> +inf as nuf -> 1.
         try:
@@ -122,10 +122,19 @@ class TBTPW:
         except ValueError:
             assert False, ('nuF solver did not converge',-4)
         
+        theta, mach, cond = far_sol_profiles(chi(res), self.RF, self.doL, self.ghat)
+
+        # The far-SOL is only subsonic if cond = (1-R_F)*h(x)*\theta(x) \leq 1.
+        assert(max(cond)<=1), ('far-SOL is not subsonic', -5)
+
         self.nuF = res
         self.TdF = tdf_sqrt(res)**2
         self.ndF = ndf(res)
         self.TuF = 2*self.ndF*self.TdF/self.nuF
+        self.theta = theta
+        self.mach = mach
+
+
     
     def _calculate_far_sol(self, perturbed=True):
         if perturbed:
