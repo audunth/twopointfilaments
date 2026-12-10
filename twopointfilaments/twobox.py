@@ -5,6 +5,7 @@ import scipy.optimize as sco
 
 from twopointfilaments import constants, TwoPoint
 from twopointfilaments.farsol import far_sol_geometry, far_sol_profiles
+from twopointfilaments.exceptions import ModelSolutionError
 
 class TBTPW:
     """
@@ -52,9 +53,9 @@ class TBTPW:
                 self._calculate_near_sol()
                 self._calculate_far_sol(perturbed)
                 self.status = 0
-            except AssertionError as e:
-                self.message = e.args[0][0]
-                self.status = e.args[0][1]
+            except ModelSolutionError as e:
+                self.message = e.message
+                self.status = e.status
 
         else:
             TP = TwoPoint(coll, gamma, tau, ion_species)
@@ -83,12 +84,13 @@ class TBTPW:
             c = d*e1
             
             Pdt14 = lambda t:t**21-a*(1-b*t**2)**7+c*t**16-t**14
-            assert(Pdt14(b**(-0.5))>0), ('Near-SOL sheath dissipation is non-positive.', -2)
+            if not Pdt14(b**(-0.5))>0:
+                raise ModelSolutionError('Near-SOL sheath dissipation is non-positive.', -2)
             try:
                 res = sco.brentq(Pdt14,0,b**(-0.5))
                 return res**2
             except ValueError:
-                assert False, ('Root not numerically verified',-3)
+                raise ModelSolutionError('Root not numerically verified', -3) from None
 
         self.TuN = find_TuN()
         self.TdN = (2*(1-2.5*self.what*(1+self.lhat)*self.doL*self.xi*self.TuN*(1-np.exp(-1/self.doL)))/(self.ghat*self.xi*self.TuN))**(2) 
@@ -120,12 +122,14 @@ class TBTPW:
         try:
             res = sco.brentq(fitfun,0,1-1e-12)
         except ValueError:
-            assert False, ('nuF solver did not converge',-4)
+            raise ModelSolutionError('nuF solver did not converge', -4) from None
         
         theta, mach, cond = far_sol_profiles(chi(res), self.RF, self.doL, self.ghat)
 
         # The far-SOL is only subsonic if cond = (1-R_F)*h(x)*\sqrt{\theta(x)} \leq 1.
-        assert(max(cond)<1), ('far-SOL is not subsonic', -5)
+        # Written as 'not ... < 1' so that NaN in cond also counts as a failure.
+        if not np.max(cond)<1:
+            raise ModelSolutionError('far-SOL is not subsonic', -5)
 
         self.nuF = res
         self.TdF = tdf_sqrt(res)**2

@@ -12,6 +12,8 @@ import functools
 import numpy as np
 from scipy.integrate import solve_ivp
 
+from twopointfilaments.exceptions import ModelSolutionError
+
 __all__ = ['FarSOLGeometry', 'far_sol_geometry', 'far_sol_profiles']
 
 class FarSOLGeometry:
@@ -36,7 +38,7 @@ class FarSOLGeometry:
         x_eval = np.linspace(1,0,200)
         self._sol = solve_ivp(duvdx, (1.,0.), [0.,0.], method='DOP853', rtol = tol, atol=tol, t_eval = x_eval)
         if not self._sol.success:
-            raise RuntimeError(f'u_1, v integration failed: {self._sol.message}')
+            raise ModelSolutionError(f'u_1, v integration failed: {self._sol.message}', -6)
         
         # Save results, flip vectors
         self.x = x_eval[::-1]
