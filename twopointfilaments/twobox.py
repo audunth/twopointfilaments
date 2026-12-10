@@ -23,6 +23,10 @@ class TBTPW:
         ion_species: Default to deuterium.
         doL: normalized parallel ballooning length.
         lhat: far-SOL width divided by near-SOL width.
+
+    If a run fails, the reason is given as a ModelSolutionError with a negative error code.
+    Single-digit error codes are for unacceptable solutions, such as too hot far-SOL or failing near-SOL heat dissipation.
+    Double digit errors are numerical issues such as failing convergence for root finding or failing integration.
     """
     def __init__(self, coll, what, 
                  RF=0.01, doL=0.2, lhat=5,
@@ -85,12 +89,12 @@ class TBTPW:
             
             Pdt14 = lambda t:t**21-a*(1-b*t**2)**7+c*t**16-t**14
             if not Pdt14(b**(-0.5))>0:
-                raise ModelSolutionError('Near-SOL sheath dissipation is non-positive.', -2)
+                raise ModelSolutionError('Near-SOL sheath dissipation is non-positive.', -1)
             try:
                 res = sco.brentq(Pdt14,0,b**(-0.5))
                 return res**2
             except ValueError:
-                raise ModelSolutionError('Root not numerically verified', -3) from None
+                raise ModelSolutionError('Root not numerically verified', -10) from None
 
         self.TuN = find_TuN()
         self.TdN = (2*(1-2.5*self.what*(1+self.lhat)*self.doL*self.xi*self.TuN*(1-np.exp(-1/self.doL)))/(self.ghat*self.xi*self.TuN))**(2) 
@@ -122,7 +126,7 @@ class TBTPW:
         try:
             res = sco.brentq(fitfun,0,1-1e-12)
         except ValueError:
-            raise ModelSolutionError('nuF solver did not converge', -4) from None
+            raise ModelSolutionError('nuF solver did not converge', -11) from None
         
         # The far-SOL is only subsonic if cond = (1-R_F)*h(x)*\sqrt{\theta(x)} \leq 1. 
         # This is checked inside far_sol_profiles.
@@ -134,6 +138,11 @@ class TBTPW:
         self.TuF = 2*self.ndF*self.TdF/self.nuF
         self.theta = theta
         self.mach = mach
+
+        if not 0<self.nuF<=1:
+            raise ModelSolutionError('unacceptable far-SOL density', -3)
+        if not 0<self.TuF<=self.TuN:
+            raise ModelSolutionError('unacceptable far-SOL temperature', -4)
 
 
     

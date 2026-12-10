@@ -38,7 +38,7 @@ class FarSOLGeometry:
         x_eval = np.linspace(1,0,200)
         self._sol = solve_ivp(duvdx, (1.,0.), [0.,0.], method='DOP853', rtol = tol, atol=tol, t_eval = x_eval)
         if not self._sol.success:
-            raise ModelSolutionError(f'u_1, v integration failed: {self._sol.message}', -6)
+            raise ModelSolutionError(f'u_1, v integration failed: {self._sol.message}', -12)
         
         # Save results, flip vectors
         self.x = x_eval[::-1]
@@ -63,7 +63,7 @@ def far_sol_profiles(chi, RF=0.0, doL=0.2, ghat=3.5):
     cond = (1-RF)*geom.h(geom.x)*theta**0.5
     # Written as 'not ... <= 1' so that NaN in cond also counts as a failure.
     if not np.max(cond)<=1:
-        raise ModelSolutionError('far-SOL is not subsonic', -5)
+        raise ModelSolutionError('far-SOL is not subsonic', -2)
 
     M = cond/(1+np.sqrt(1-cond**2))
 
