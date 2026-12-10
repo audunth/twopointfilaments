@@ -124,12 +124,9 @@ class TBTPW:
         except ValueError:
             raise ModelSolutionError('nuF solver did not converge', -4) from None
         
-        theta, mach, cond = far_sol_profiles(chi(res), self.RF, self.doL, self.ghat)
-
-        # The far-SOL is only subsonic if cond = (1-R_F)*h(x)*\sqrt{\theta(x)} \leq 1.
-        # Written as 'not ... < 1' so that NaN in cond also counts as a failure.
-        if not np.max(cond)<1:
-            raise ModelSolutionError('far-SOL is not subsonic', -5)
+        # The far-SOL is only subsonic if cond = (1-R_F)*h(x)*\sqrt{\theta(x)} \leq 1. 
+        # This is checked inside far_sol_profiles.
+        theta, mach = far_sol_profiles(chi(res), self.RF, self.doL, self.ghat)
 
         self.nuF = res
         self.TdF = tdf_sqrt(res)**2

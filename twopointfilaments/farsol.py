@@ -60,7 +60,11 @@ def far_sol_profiles(chi, RF=0.0, doL=0.2, ghat=3.5):
     theta = np.ones_like(geom.x)
     theta[:-1] = 1+4*geom.u1[:-1]**2*chi/(2*geom.u1[:-1]+(5*geom.u1[:-1]**2+2*geom.v[:-1])*chi)
 
-    A = (1-RF)*geom.h(geom.x)*theta**0.5
-    M = A/(1+np.sqrt(1-A**2))
+    cond = (1-RF)*geom.h(geom.x)*theta**0.5
+    # Written as 'not ... < 1' so that NaN in cond also counts as a failure.
+    if not np.max(cond)<1:
+        raise ModelSolutionError('far-SOL is not subsonic', -5)
 
-    return theta, M, A
+    M = cond/(1+np.sqrt(1-cond**2))
+
+    return theta, M
