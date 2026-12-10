@@ -39,6 +39,7 @@ class TBTPW:
         self.ghat = gamma/(1+tau)
         self.doL = doL
         self.lhat = lhat
+        self.perturbed = perturbed
         self.status = np.nan
         self.message = ''
 
