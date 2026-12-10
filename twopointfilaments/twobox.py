@@ -24,7 +24,7 @@ class TBTPW:
         lhat: far-SOL width divided by near-SOL width.
     """
     def __init__(self, coll, what, 
-                 RF=0.1, doL=0.2, lhat=5,
+                 RF=0.01, doL=0.2, lhat=5,
                  gamma=7,tau=1,ion_species='deuterium',
                  perturbed = True):
         self.coll = coll
@@ -125,7 +125,7 @@ class TBTPW:
         theta, mach, cond = far_sol_profiles(chi(res), self.RF, self.doL, self.ghat)
 
         # The far-SOL is only subsonic if cond = (1-R_F)*h(x)*\theta(x) \leq 1.
-        assert(max(cond)<=1), ('far-SOL is not subsonic', -5)
+        assert(max(cond)<1), ('far-SOL is not subsonic', -5)
 
         self.nuF = res
         self.TdF = tdf_sqrt(res)**2

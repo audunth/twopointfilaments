@@ -33,7 +33,7 @@ class FarSOLGeometry:
             return [du1, dv]
         
         # Use x_eval to get OK sampling of the profiles
-        x_eval = np.linspace(1,0,100)
+        x_eval = np.linspace(1,0,200)
         self._sol = solve_ivp(duvdx, (1.,0.), [0.,0.], method='DOP853', rtol = tol, atol=tol, t_eval = x_eval)
         if not self._sol.success:
             raise RuntimeError(f'u_1, v integration failed: {self._sol.message}')
