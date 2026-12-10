@@ -124,7 +124,7 @@ class TBTPW:
         
         theta, mach, cond = far_sol_profiles(chi(res), self.RF, self.doL, self.ghat)
 
-        # The far-SOL is only subsonic if cond = (1-R_F)*h(x)*\theta(x) \leq 1.
+        # The far-SOL is only subsonic if cond = (1-R_F)*h(x)*\sqrt{\theta(x)} \leq 1.
         assert(max(cond)<1), ('far-SOL is not subsonic', -5)
 
         self.nuF = res
