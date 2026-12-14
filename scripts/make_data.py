@@ -19,7 +19,7 @@ def save_scan(coll, what, lhat, doL):
     TdF = np.ones([len(coll),len(what),len(lhat),len(doL)])*np.nan
 
     for ci in range(len(coll)):
-        print(f'nuref={coll[ci]}',flush=True)
+        print(f'coll={coll[ci]}',flush=True)
         for wk in range(len(what)):
             for Lj in range(len(lhat)):
                 for dl in range(len(doL)):

@@ -72,7 +72,7 @@ class Plot:
 
     def find_what_uF_indices(self, 
                           what_vals = None, what_err = 2e-2):
-        # Find combined nuref, what_ref indices which correspond to what_uf in what_vals, with 
+        # Find combined coll, what_ref indices which correspond to what_uf in what_vals, with 
         # error as a percentage set by what_err.
 
         # Returns an array of the same shape as ndN, TdN etc of booleans
@@ -153,7 +153,7 @@ class Plot:
                         for jj,symb in zip([100,280,350,420,500],
                                            ['o','d','*','<','>']):
                             ax[ind].scatter(X[jj,jj], Y[jj,jj],marker=symb,s=10)
-                            print(f'lognu={np.log10(self.scan['coll'][jj])}, logw={np.log10(self.scan['what'][jj])}, P={P[jj,jj,li,dj]}')
+                            print(f'logcoll={np.log10(self.scan['coll'][jj])}, logw={np.log10(self.scan['what'][jj])}, P={P[jj,jj,li,dj]}')
                     if ind==3:
                         ax[ind].text(0.7, 0.5, r'$\mathrm{II}$',transform = ax[ind].transAxes)
                         ax[ind].text(0.05, 0.9, r'$\mathrm{III}$',c='white',transform = ax[ind].transAxes)
@@ -376,8 +376,8 @@ class Plot:
         fig.savefig(saveloc+'nvt'+fname+'.eps')
 
 def plot_nvt(what_arr, doL=0.33):
-    # We make an artificial density ramp by letting T_ref be constant. Then n_{u,N} ~ nu_ref,
-    # and we can simulate the density ramp by multiplying all densities by nu_ref = Data['coll']
+    # We make an artificial density ramp by letting T_ref be constant. Then n_{u,N} ~ coll,
+    # and we can simulate the density ramp by multiplying all densities by coll = Data['coll']
     fig=plt.figure('nvt')
     ax = fig.gca()
     n = 10**np.linspace(-3,3,100)
@@ -407,8 +407,8 @@ def plot_nvt(what_arr, doL=0.33):
     plt.savefig(saveloc+'nvt.eps')
 
 def plot_nvtT(what_arr, doL=0.33):
-    # We make an artificial density ramp by letting T_ref be constant. Then n_{u,N} ~ nu_ref,
-    # and we can simulate the density ramp by multiplying all densities by nu_ref = Data['coll']
+    # We make an artificial density ramp by letting T_ref be constant. Then n_{u,N} ~ coll,
+    # and we can simulate the density ramp by multiplying all densities by coll = Data['coll']
     fig=plt.figure('nvt')
     ax = fig.gca()
     n = 10**np.linspace(-2,2,100)

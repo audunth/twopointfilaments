@@ -79,7 +79,7 @@ class Plot:
 
     def find_what_uF_indices(self, 
                           what_vals = None, what_err = 2e-2):
-        # Find combined nuref, what_ref indices which correspond to what_uf in what_vals, with 
+        # Find combined coll, what_ref indices which correspond to what_uf in what_vals, with 
         # error as a percentage set by what_err.
 
         # Returns an array of the same shape as ndN, TdN etc of booleans

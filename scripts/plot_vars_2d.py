@@ -92,7 +92,7 @@ def compare_near_standard(what_ind):
             ax[ind].set_xlabel(r'$\log_{10} \nu_{\mathrm{ref}}$')
     fig.savefig(saveloc+f'tp_vs_what{what[what_ind]:.4f}.eps')
 
-def test_vs_ofar_nustar():
+def test_vs_ofar_coll():
     D = np.load(dataloc+'TBTPW_scan.npz')
     coll = D['coll']
     what = D['what']
@@ -181,7 +181,7 @@ def make_fig_ofar():
 
 if __name__=="__main__":
     #test2()
-    #test_vs_ofar_nustar()
+    #test_vs_ofar_coll()
     #make_fig_ofar()
     plot_good()
     plot_vars()

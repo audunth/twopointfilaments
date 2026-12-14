@@ -72,7 +72,7 @@ class Plot:
 
     def find_what_uF_indices(self, 
                           what_vals = None, what_err = 2e-2):
-        # Find combined nuref, what_ref indices which correspond to what_uf in what_vals, with 
+        # Find combined coll, what_ref indices which correspond to what_uf in what_vals, with 
         # error as a percentage set by what_err.
 
         # Returns an array of the same shape as ndN, TdN etc of booleans
@@ -153,7 +153,7 @@ class Plot:
                         for jj,symb in zip([100,280,350,420,500],
                                            ['o','d','*','<','>']):
                             ax[ind].scatter(X[jj,jj], Y[jj,jj],marker=symb,s=10)
-                            print(f'lognu={np.log10(self.scan['coll'][jj])}, logw={np.log10(self.scan['what'][jj])}, P={P[jj,jj,li,dj]}')
+                            print(f'logcoll={np.log10(self.scan['coll'][jj])}, logw={np.log10(self.scan['what'][jj])}, P={P[jj,jj,li,dj]}')
                     if ind==3:
                         ax[ind].text(0.7, 0.5, r'$\mathrm{II}$',transform = ax[ind].transAxes)
                         ax[ind].text(0.05, 0.9, r'$\mathrm{III}$',c='white',transform = ax[ind].transAxes)
@@ -332,7 +332,7 @@ class Plot:
     def plot_TdF_vs_TuN(self, what_uF=False):
         fig, ax = cosmoplots.figure_multiple_rows_columns(len(self.doL),len(self.lhat))
         C, good, plot, fname = self._get_plot_params(what_uF)
-        nuref = 10**np.linspace(-1,2,20)
+        coll = 10**np.linspace(-1,2,20)
         for li in range(len(self.lhat)):
             for dj in range(len(self.doL)):
                 ind = li + len(self.lhat)*dj
@@ -340,10 +340,10 @@ class Plot:
                 for styleind, wk in enumerate(self.what_ind):
                     plot(ax[ind], C(wk,li,dj),(good(self.TdF/self.TuN,wk,li,dj)), 'C0',styleind)
                     plot(ax[ind], C(wk,li,dj),(good(self.TdF,wk,li,dj)), 'C1',styleind)
-                plot(ax[ind], nuref[nuref<5], 0.2*nuref[nuref<5]**(0.6), 'k',styleind)
-                plot(ax[ind], nuref[nuref>10], 0.4*nuref[nuref>10]**(0.2), 'k',styleind)
-                plot(ax[ind], nuref[nuref>10], 0.3*nuref[nuref>10]**(0.4), 'k',styleind)
-                plot(ax[ind], nuref, 0.5*nuref**(2/21), 'grey',styleind)
+                plot(ax[ind], coll[coll<5], 0.2*coll[coll<5]**(0.6), 'k',styleind)
+                plot(ax[ind], coll[coll>10], 0.4*coll[coll>10]**(0.2), 'k',styleind)
+                plot(ax[ind], coll[coll>10], 0.3*coll[coll>10]**(0.4), 'k',styleind)
+                plot(ax[ind], coll, 0.5*coll**(2/21), 'grey',styleind)
                     #plot(ax[ind], C(wk,li,dj), (good(self.TdF,wk,li,dj)), 'C1',styleind)
                     #plt.axhline(2.5/self.ghat, c='k', ls='-.')
                 ax[ind].text(0.2, 0.4, r'$\nu_\mathrm{ref}^{0.6}$', transform = ax[ind].transAxes)
