@@ -8,7 +8,7 @@ and several choices of the what parameter,
 
 saveloc='/home/ath019/Projects/twopointfilaments/twopointfilaments/data/'
 
-def save_scan(coll, what, lhat, doL):
+def save_scan(coll, what, lhat, doL, perturbed=True):
     P = np.ones([len(coll),len(what),len(lhat),len(doL)])*np.nan
     ndN = np.ones([len(coll),len(what),len(lhat),len(doL)])*np.nan
     TuN = np.ones([len(coll),len(what),len(lhat),len(doL)])*np.nan
@@ -23,7 +23,7 @@ def save_scan(coll, what, lhat, doL):
         for wk in range(len(what)):
             for Lj in range(len(lhat)):
                 for dl in range(len(doL)):
-                    Z = TBTPW(coll[ci], what[wk], lhat=lhat[Lj], doL=doL[dl])
+                    Z = TBTPW(coll[ci], what[wk], lhat=lhat[Lj], doL=doL[dl], perturbed=perturbed)
                     P[ci,wk,Lj,dl] = Z.status
                     # Both OK
                     if Z.status == 0:
@@ -41,7 +41,7 @@ def save_scan(coll, what, lhat, doL):
                         TdN[ci,wk,Lj,dl]=float(Z.TdN)
                     # Far-SOL
 
-    np.savez(saveloc + "TBTPW_scan.npz",
+    np.savez(saveloc + f"TBTPW_scan_p{perturbed}.npz",
              coll=coll, what=what, lhat=lhat, doL=doL,
              P=P,
              ndN=ndN, TuN=TuN, TdN=TdN,
@@ -85,12 +85,12 @@ def save_data_twopoint(coll, what=0, doL=0.33, lhat=5):
              coll=coll, ndN=D[0,:], TuN=D[1,:], TdN=D[2,:])
 
 if __name__=="__main__":
-    coll = 10**np.linspace(-1,2,2**5)
-    what = 10**np.linspace(-2,2,2**5)
+    coll = 10**np.linspace(-1,2,2**6)
+    what = 10**np.linspace(-2,2,2**6)
     lhat = np.array([1.,2.])#,5.,10.])
     doL = np.array([1e-1, 2e-1])#np.array([2e-2,5e-2,1e-1,2e-1])
     
-    save_scan(coll, what, lhat, doL)
+    save_scan(coll, what, lhat, doL,perturbed=False)
     save_data_twopoint(coll)
 
     #for what in what_arr:

@@ -30,8 +30,8 @@ def make_figure(data, coll, what, doL, lhat, dname, log=True):
                 ax[ind].set_xlabel(r'$\log_{10} \nu_{\mathrm{ref}}$')
     fig.savefig(saveloc+dname+'vs_coll_what.eps')
 
-def plot_vars():
-    D = np.load(dataloc+'TBTPW_scan.npz')
+def plot_vars(perturbed=True):
+    D = np.load(dataloc+f'TBTPW_scan_p{perturbed}.npz')
     coll, what = np.meshgrid(D['coll'], D['what'],indexing='ij')
     what = np.stack((np.stack((what,)*D['lhat'].size,axis=-1),)*D['doL'].size,axis=-1)
     coll = np.stack((np.stack((coll,)*D['lhat'].size,axis=-1),)*D['doL'].size,axis=-1)
@@ -47,9 +47,10 @@ def plot_vars():
     make_figure(what/D['TuF']**0.5, D['coll'], D['what'], D['doL'], D['lhat'], 'what_uF_', log=True)
     make_figure(D['TuF']/D['TuN'], D['coll'], D['what'], D['doL'], D['lhat'], 'TuFvTuN_', log=True)
 
-def plot_good():
-    D = np.load(dataloc+'TBTPW_scan.npz')
+def plot_good(perturbed=True):
+    D = np.load(dataloc+f'TBTPW_scan_p{perturbed}.npz')
     data = D['P']
+    print(np.min(data))
     coll = D['coll']
     what = D['what']
     doL = D['doL']
@@ -61,7 +62,7 @@ def plot_good():
     for li in range(len(lhat)):
         for dj in range(len(doL)):
             ind = li + len(lhat)*dj
-            plot = ax[ind].pcolor(X, Y, data[:,:,li,dj], cmap='cividis', vmin=-3,vmax=0)
+            plot = ax[ind].pcolor(X, Y, data[:,:,li,dj], cmap='cividis', vmin=-2,vmax=0)
             fig.colorbar(plot, ax=ax[ind])
             ax[ind].text(1., 2, rf'$\hat{{\lambda}}={lhat[li]},\, \hat{{\delta}}={doL[dj]}$', bbox={'facecolor':'white'})
             if li == 0:
@@ -183,7 +184,7 @@ if __name__=="__main__":
     #test2()
     #test_vs_ofar_coll()
     #make_fig_ofar()
-    plot_good()
-    plot_vars()
+    plot_good(False)
+    plot_vars(False)
     #compare_near_standard(0)
     #compare_near_standard(20)
