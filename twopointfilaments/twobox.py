@@ -15,31 +15,6 @@ __all__ = ['TBTPW']
 NUF_XTOL = 1e-14
 
 
-def _bracket_nuf(fitfun, nuf_start, nuf_max):
-    """
-    Bracket the nuF root of the exact solver, starting from nuf_start and stepping geometrically in 1 - nuf.
-
-    fitfun must be negative below the root, with fitfun(0) < 0, and positive above it, up to nuf_max < 1.
-    Stepping in 1 - nuf avoids the members near nuf = 0, where chi is huge (up to ~1e9) and the integration
-    is stiff. If fitfun(nuf_start) > 0, the lower end steps down by doubling 1 - nuf until fitfun <= 0, which
-    happens at nuf = 0 at the latest; otherwise the upper end steps up by halving 1 - nuf until fitfun > 0.
-
-    Returns (nuf_low, nuf_high) with fitfun(nuf_low) <= 0 < fitfun(nuf_high).
-    Raises ModelSolutionError with status -11 if fitfun is still <= 0 at nuf_max.
-    """
-    nuf_low = nuf_high = nuf_start
-    if fitfun(nuf_low) > 0:
-        while fitfun(nuf_low) > 0:
-            nuf_high = nuf_low
-            nuf_low = max(1-2*(1-nuf_low), 0.)
-    else:
-        while fitfun(nuf_high) <= 0:
-            if nuf_high == nuf_max:
-                raise ModelSolutionError('nuF solver did not converge', -11)
-            nuf_low = nuf_high
-            nuf_high = min(1-0.5*(1-nuf_high), nuf_max)
-    return nuf_low, nuf_high
-
 
 class TBTPW:
     """
@@ -249,3 +224,31 @@ class TBTPW:
             return self._far_sol_perturb()
         else:
             return self._far_sol_exact()
+
+
+def _bracket_nuf(fitfun, nuf_start, nuf_max):
+    """
+    Bracket the nuF root of the exact solver, starting from nuf_start and stepping geometrically in 1 - nuf.
+
+    fitfun must be negative below the root, with fitfun(0) < 0, and positive above it, up to nuf_max < 1.
+    Stepping in 1 - nuf avoids the members near nuf = 0, where chi is huge (up to ~1e9) and the integration
+    is stiff. If fitfun(nuf_start) > 0, the lower end steps down by doubling 1 - nuf until fitfun <= 0, which
+    happens at nuf = 0 at the latest; otherwise the upper end steps up by halving 1 - nuf until fitfun > 0.
+
+    Returns (nuf_low, nuf_high) with fitfun(nuf_low) <= 0 < fitfun(nuf_high).
+    Raises ModelSolutionError with status -11 if fitfun is still <= 0 at nuf_max.
+    """
+    nuf_low = nuf_high = nuf_start
+    if fitfun(nuf_low) > 0:
+        while fitfun(nuf_low) > 0:
+            nuf_high = nuf_low
+            nuf_low = max(1-2*(1-nuf_low), 0.)
+    else:
+        while fitfun(nuf_high) <= 0:
+            if nuf_high == nuf_max:
+                raise ModelSolutionError('nuF solver did not converge', -11)
+            nuf_low = nuf_high
+            nuf_high = min(1-0.5*(1-nuf_high), nuf_max)
+    return nuf_low, nuf_high
+
+
