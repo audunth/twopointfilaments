@@ -22,7 +22,11 @@ class FarSOLGeometry:
         self.RF = RF
         self.ghat = ghat
         self.h = lambda x: np.expm1(-x/doL)/np.expm1(-1/doL)
-        self.M0sq = lambda x: (1-np.sqrt(1-(1-RF)**2*self.h(x)**2))/(1+np.sqrt(1-(1-RF)**2*self.h(x)**2))
+        # For small doL, h(x) ~ 1 near 1, so we compute 1-h exactly
+        self.one_minus_h = lambda x: np.exp(-x/doL)*np.expm1(-(1-x)/doL)/np.expm1(-1/doL)
+        # S = sqrt(1-(1-RF)^2 h^2), rewritten to avoid 1-h - cancellation.
+        self.S = lambda x: np.sqrt((RF + (1-RF)*self.one_minus_h(x))*(1 + (1-RF)*self.h(x)))
+        self.M0sq = lambda x: (1-self.S(x))/(1+self.S(x))
 
         def duvdx(x,Y):
             # Y = [u1, v]
@@ -31,7 +35,7 @@ class FarSOLGeometry:
             if (RF==0)&(x==1):
                 dv = 0
             else:
-                dv = -(2/7) * self.h(x) * Y[0] * (4 + (1-(1-RF)**2*self.h(x)**2)**(-0.5)) 
+                dv = -(2/7) * self.h(x) * Y[0] * (4 + 1./self.S(x))
             return [du1, dv]
         
         # Use x_eval to get OK sampling of the profiles

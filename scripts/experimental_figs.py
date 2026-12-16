@@ -24,22 +24,24 @@ class Plot:
     the what_values used here are 
     the plotting is done with respect
     """
-    def __init__(self,lhat_vals, doL_vals,
+    def __init__(self,lhat_vals, doL_vals, RF_val, perturbed=True,
                  gamma=7,tau=1,ion_species='deuterium',
                  ):
         """
         lhat_vals and doL_vals are lists of indices.
+        RF_val is a single RF value; the closest value in the scan is used.
         """
         self.xi_factor = xi_factor(tau,ion_species)
         self.ghat = gamma/(1+tau)
 
         self.standard_twopoint = np.load(dataloc+"TwoPoint.npz")
-        self.scan = np.load(dataloc+"TBTPW_scan.npz")
+        self.scan = np.load(dataloc+f"TBTPW_scan_p{perturbed}.npz")
         
         self.coll = self.scan['coll']
         self.what = self.scan['what']
         self.lhat = self.scan['lhat']
         self.doL = self.scan['doL']
+        self.RF_all = self.scan['RF']
 
         self.ndN = self.scan['ndN']
         self.TuN = self.scan['TuN']
@@ -51,13 +53,16 @@ class Plot:
 
         self.P = self.scan['P']
 
-        self._select_scan_indices(lhat_vals, doL_vals)
+        self._select_scan_indices(lhat_vals, doL_vals, RF_val)
 
-    def _select_scan_indices(self, lhat_vals, doL_vals):
+    def _select_scan_indices(self, lhat_vals, doL_vals, RF_val):
         lhat_ind = [np.argmin(np.abs(self.lhat-l)) for l in lhat_vals]
         doL_ind = [np.argmin(np.abs(self.doL-d)) for d in doL_vals]
         self.lhat = self.lhat[lhat_ind]
         self.doL = self.doL[doL_ind]
+        rf_ind = np.argmin(np.abs(self.RF_all-RF_val))
+        self.RF = self.RF_all[rf_ind]
+        self.suffix = f'_RF{self.RF:.3f}'
         
         attributes = [
             "ndN", "TuN", "TdN", "nuF",
@@ -68,6 +73,7 @@ class Plot:
             d = getattr(self, name)
             d = np.take(d, lhat_ind, axis=2)
             d = np.take(d, doL_ind, axis=3)
+            d = np.take(d, rf_ind, axis=4)
             setattr(self, name, d)
 
     def find_what_uF_indices(self, 
@@ -158,7 +164,7 @@ class Plot:
                         ax[ind].text(0.7, 0.5, r'$\mathrm{II}$',transform = ax[ind].transAxes)
                         ax[ind].text(0.05, 0.9, r'$\mathrm{III}$',c='white',transform = ax[ind].transAxes)
 
-        fig.savefig(saveloc+'good_params'+fname+'.eps')
+        fig.savefig(saveloc+'good_params'+fname+self.suffix+'.eps')
 
     def plot_good_params_what_uF(self):   
         X, Y = np.meshgrid(np.log10(self.scan['coll']), 
@@ -180,7 +186,7 @@ class Plot:
                 
                 #ax[ind].set_xlim(0,2)
                 ax[ind].set_ylim(-2,2)
-        fig.savefig(saveloc+'good_params_ofar.eps')
+        fig.savefig(saveloc+'good_params_ofar'+self.suffix+'.eps')
 
     def plot_near_SOL(self, what_uF=False):
         fig, ax = cosmoplots.figure_multiple_rows_columns(len(self.doL),len(self.lhat))
@@ -207,7 +213,7 @@ class Plot:
                     ax[ind].set_xlim(self.coll[0],self.coll[-1])
                     ax[ind].set_ylim(1e-3,1e3)
                 ax[ind].legend()
-        fig.savefig(saveloc+'near'+fname+'.eps')
+        fig.savefig(saveloc+'near'+fname+self.suffix+'.eps')
 
     def plot_far_SOL(self, what_uF=False):
         fig, ax = cosmoplots.figure_multiple_rows_columns(len(self.doL),len(self.lhat))
@@ -236,7 +242,7 @@ class Plot:
                          #mlines.Line2D([], [], color='C3', ls = '-', label=r'$n_\mathrm{u,F}/n_\mathrm{u,N}$')]
                 ax[ind].legend(handles=lines)
 
-        fig.savefig(saveloc+'far'+fname+'.eps')
+        fig.savefig(saveloc+'far'+fname+self.suffix+'.eps')
 
     def plot_pressure(self, what_uF=False):
         fig, ax = cosmoplots.figure_multiple_rows_columns(len(self.doL),len(self.lhat))
@@ -265,7 +271,7 @@ class Plot:
                          #mlines.Line2D([], [], color='C3', ls = '-', label=r'$n_\mathrm{u,F}/n_\mathrm{u,N}$')]
                 ax[ind].legend(handles=lines)
 
-        fig.savefig(saveloc+'pressure'+fname+'.eps')
+        fig.savefig(saveloc+'pressure'+fname+self.suffix+'.eps')
 
     def plot_coll(self,what_uF=False):
         fig, ax = cosmoplots.figure_multiple_rows_columns(len(self.doL),len(self.lhat))
@@ -298,7 +304,7 @@ class Plot:
                 ax[ind].set_ylim(1e-3,1e3)
                 ax[ind].legend(handles=lines)
 
-        fig.savefig(saveloc+'coll'+fname+'.eps')
+        fig.savefig(saveloc+'coll'+fname+self.suffix+'.eps')
 
     def plot_fluxes(self, what_uF=False):
         fig, ax = cosmoplots.figure_multiple_rows_columns(len(self.doL),len(self.lhat))
@@ -327,7 +333,7 @@ class Plot:
                          mlines.Line2D([], [], color='C3', ls = '-', label=r'$q_{\parallel,N}(1)$')]
                 ax[ind].legend(handles=lines)
 
-        fig.savefig(saveloc+'fluxes'+fname+'.eps')
+        fig.savefig(saveloc+'fluxes'+fname+self.suffix+'.eps')
 
     def plot_TdF_vs_TuN(self, what_uF=False):
         fig, ax = cosmoplots.figure_multiple_rows_columns(len(self.doL),len(self.lhat))
@@ -360,7 +366,7 @@ class Plot:
                          mlines.Line2D([], [], color='k', ls = '-.', label=r'$5 /(2 \hat{\gamma}\xi)$')]
                 #ax[ind].legend(handles=lines)
 
-        fig.savefig(saveloc+'TdF_v_TuN'+fname+'.eps')
+        fig.savefig(saveloc+'TdF_v_TuN'+fname+self.suffix+'.eps')
 
     def plot_nvt(self, what_uF=False):
         fig, ax = plt.subplots()
@@ -381,38 +387,41 @@ class Plot:
                     #ax[ind].set_xlim(self.coll[0],self.coll[-1])
                     #ax[ind].set_ylim()
 
-        fig.savefig(saveloc+'nvt'+fname+'.eps')
+        fig.savefig(saveloc+'nvt'+fname+self.suffix+'.eps')
 
 
 
-def plot_comparison_all(what_vals, lhat_vals, doL_vals):
-    P = Plot(lhat_vals=lhat_vals, doL_vals=doL_vals)
-    P.find_what_uF_indices(what_vals=what_vals)
-    #P.plot_good_params_what_uF()
-    #P.plot_good_params(truncated=False)
-    #P.plot_good_params(truncated=True)
-    #P.plot_coll(what_uF=False)
-    #P.plot_coll(what_uF=True)
-    #P.compare_what_ref_uF_near()
-    #P.plot_far_SOL(what_uF=True)
-    P.plot_near_SOL(what_uF=True)
-
-def plot_full_figs(what_vals, lhat_vals, doL_vals):
-    P = Plot(lhat_vals=lhat_vals, doL_vals=doL_vals)
-    P.find_what_uF_indices(what_vals=what_vals)
-    if False:
+def plot_comparison_all(what_vals, lhat_vals, doL_vals, RF_vals, perturbed=True):
+    for RF in RF_vals:
+        P = Plot(lhat_vals=lhat_vals, doL_vals=doL_vals, RF_val=RF, perturbed=perturbed)
+        P.find_what_uF_indices(what_vals=what_vals)
+        #P.plot_good_params_what_uF()
+        #P.plot_good_params(truncated=False)
+        #P.plot_good_params(truncated=True)
+        #P.plot_coll(what_uF=False)
+        #P.plot_coll(what_uF=True)
+        #P.compare_what_ref_uF_near()
+        #P.plot_far_SOL(what_uF=True)
         P.plot_near_SOL(what_uF=True)
-        P.plot_far_SOL(what_uF=True)
-        P.plot_coll(what_uF=True)
-        P.plot_pressure(what_uF=True)
-        P.plot_fluxes(what_uF=True)
-        P.plot_nvt(what_uF=True)
-    P.plot_TdF_vs_TuN(what_uF=True)
+
+def plot_full_figs(what_vals, lhat_vals, doL_vals, RF_vals, perturbed=True):
+    for RF in RF_vals:
+        P = Plot(lhat_vals=lhat_vals, doL_vals=doL_vals, RF_val=RF, perturbed=perturbed)
+        P.find_what_uF_indices(what_vals=what_vals)
+        if False:
+            P.plot_near_SOL(what_uF=True)
+            P.plot_far_SOL(what_uF=True)
+            P.plot_coll(what_uF=True)
+            P.plot_pressure(what_uF=True)
+            P.plot_fluxes(what_uF=True)
+            P.plot_nvt(what_uF=True)
+        P.plot_TdF_vs_TuN(what_uF=True)
 
 if __name__=="__main__":
     what_vals = [0.2, 1.]
     lhat_vals = [1., 2.]
     doL_vals = [0.1,0.2]
-    #plot_comparison_all(what_vals,lhat_vals,doL_vals)
-    plot_full_figs(what_vals,lhat_vals[:1],doL_vals[-1:])
-    #plot_full_figs(what_vals,lhat_vals,doL_vals)
+    RF_vals = [0.01]
+    #plot_comparison_all(what_vals,lhat_vals,doL_vals,RF_vals)
+    plot_full_figs(what_vals,lhat_vals[:1],doL_vals[-1:],RF_vals)
+    #plot_full_figs(what_vals,lhat_vals,doL_vals,RF_vals)
